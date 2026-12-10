@@ -418,8 +418,10 @@ function readBridgeBindings(expression, bindings) {
 }
 
 function assertBundleExports(code, names) {
-  if (/\bglobalThis\b/.test(code)) throw new Error("Closure bundle leaked its temporary global export bridge");
   const source = parseClosureOutput(code);
+  if (/\bglobalThis\b/.test(code) || containsGlobalThis(source)) {
+    throw new Error("Closure bundle leaked its temporary global export bridge");
+  }
   const declarations = new Set();
   const exports = new Set();
   for (const statement of source.statements) {
@@ -449,6 +451,15 @@ function assertBundleExports(code, names) {
   for (const name of names) {
     if (!exports.has(name)) throw new Error(`Generated bundle is missing ESM export: ${name}`);
   }
+  try {
+    execFileSync(process.execPath, ["--input-type=module", "--check"], { input: code, stdio: "pipe" });
+  } catch (error) {
+    throw new Error("Closure output failed the Node ESM syntax check", { cause: error });
+  }
+}
+
+function containsGlobalThis(node) {
+  return isGlobalThis(node) || ts.forEachChild(node, containsGlobalThis) === true;
 }
 
 function closureSourceGraph(sourceDirectory, entryFile) {

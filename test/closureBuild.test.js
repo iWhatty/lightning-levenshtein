@@ -198,6 +198,19 @@ describe("Closure bundle rewriting", () => {
     )).toThrow(/global export|export bridge/);
   });
 
+  test("rejects an escaped global identifier outside the bridge", () => {
+    const code = String.raw`const a=1;\u0067lobalThis.leak=a;typeof globalThis!=="undefined"&&(globalThis.distance=a);`;
+    expect(() => rewriteClosureExports(code, ["distance"])).toThrow(/temporary global export bridge/);
+  });
+
+  test.each([
+    "const a=1;const a=2;",
+    "interface LeakedType {} const a=1;",
+  ])("rejects output Node cannot parse as an ES module (%s)", (body) => {
+    const code = body + 'typeof globalThis!=="undefined"&&(globalThis.distance=a);';
+    expect(() => rewriteClosureExports(code, ["distance"])).toThrow(/Node ESM syntax check/);
+  });
+
   test("rejects a bridge that assigns a member expression or an undeclared binding", () => {
     expect(() => rewriteClosureExports(
       'const a={fn:1};typeof globalThis!=="undefined"&&(globalThis.distance=a.fn);',

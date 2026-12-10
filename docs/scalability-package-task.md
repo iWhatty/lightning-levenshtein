@@ -1,5 +1,7 @@
 # Build and package verification
 
+The integration review added tests for an escaped `globalThis` identifier, duplicate lexical bindings, and leaked TypeScript-only syntax. Staged output checks decoded identifiers and invokes Node's ESM syntax checker before replacement.
+
 Validate the staged ESM export bindings and removal of the Closure bridge before replacing a shipped bundle. Cover the leaked-global failure with a regression that preserves the prior output. Discover source inputs from the selected entry point, including nested files and shared imports, with fixtures for both.
 
 Preflight npm smoke manifests before allocating scratch, and ensure the cleanup scope owns every temporary directory it creates. Check the real packed tarball's manifest and sizes against the existing independent allowlist, alongside runtime and declaration consumers. Keep the standalone manifest report.
