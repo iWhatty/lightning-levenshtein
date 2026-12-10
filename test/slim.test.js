@@ -5,6 +5,7 @@ import { referenceDistance } from "../bench/reference-distance.js";
 import { distanceSlim } from "../src/slim.js";
 import { distanceSlim as distanceSlimMin } from "../dist/lightning-levenshtein-slim.min.js";
 import { peq } from "../src/myers_32_unrolled16.js";
+import { codeUnits } from "./fixtures/code-units.js";
 
 // The 2/3, 16/17 and 32/33 dispatch edges plus blockwise word edges.
 const LENGTHS = [0, 1, 2, 3, 4, 8, 15, 16, 17, 18, 24, 31, 32, 33, 34, 63, 64, 65, 96, 128, 129, 300];
@@ -29,7 +30,7 @@ function buildCases() {
   const pick = (alphabet) => alphabet[(random() * alphabet.length) | 0];
   const string = (length, alphabet) => String.fromCharCode(...Array.from({ length }, () => pick(alphabet)));
   const mutate = (value, alphabet) => {
-    const units = Array.from(value, (c) => c.charCodeAt(0));
+    const units = codeUnits(value);
     const at = (random() * (units.length + 1)) | 0;
     const kind = (random() * 3) | 0;
     const index = Math.min(at, units.length - 1);
@@ -72,7 +73,7 @@ describe.each([
     }
   });
 
-  test("counts code units the default entry's 256-entry table cannot", () => {
+  test("compares mixed UTF-16 code units with one full-width table", () => {
     expect(distance("日本語", "日本人")).toBe(1);
     expect(distance("привет", "привед")).toBe(1);
     expect(distance("😀a", "a😀")).toBe(referenceDistance("😀a", "a😀"));

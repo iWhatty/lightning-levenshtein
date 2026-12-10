@@ -34,6 +34,6 @@ const targets = Object.freeze({
 });
 
 export function targetsForDomain(domain) {
-  if (!targets[domain]) throw new TypeError(`unknown workload domain: ${domain}`);
+  if (!Object.hasOwn(targets, domain)) throw new TypeError(`unknown workload domain: ${domain}`);
   return targets[domain];
 }

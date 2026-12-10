@@ -131,7 +131,8 @@
         "codegen:myers32:a": "node ./codegen/tools/generateMyers32-A.cjs",
         "codegen:myers32:b": "node ./codegen/tools/generateMyers32-B.cjs",
         "codegen:myers32": "pnpm run codegen:myers32:a && pnpm run codegen:myers32:b",
-        "codegen:check": "node ./codegen/tools/generateMyers32-A.cjs --check && node ./codegen/tools/generateMyers32-B.cjs --check"
+        "codegen:myersx64": "node ./codegen/tools/generateMyersX64.cjs",
+        "codegen:check": "node ./codegen/tools/generateMyers32-A.cjs --check && node ./codegen/tools/generateMyers32-B.cjs --check && node ./codegen/tools/generateMyersX64.cjs --check"
     },
     "keywords": [
         "levenshtein",

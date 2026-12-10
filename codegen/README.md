@@ -4,7 +4,7 @@ Generated files are owned by scripts under `codegen/tools/`. Do not edit generat
 
 ## Myers32 A
 
-`generateMyers32-A.cjs` fixes the first argument length from 1 through 32. It owns both:
+`generateMyers32-A.cjs` fixes the first argument length from 1 through 32. It owns these three files:
 
 - `codegen/artifacts/myers32-unrolledA.js`, used for comparison work;
 - `src/v2/myers32-unrolledA.js`, used by the production `/v2` dispatcher;
@@ -18,8 +18,12 @@ Refresh with `pnpm run codegen:myers32:a`.
 
 Refresh with `pnpm run codegen:myers32:b`.
 
+## Myers X64
+
+`src/myers_x64_factory.js` owns the two-lane recurrence. `pnpm run codegen:myersx64` generates `src/v2/myers_x64.js` from the factory's setup and returned function. The generated entry keeps private PEQ lanes and standalone scratch state.
+
 ## Verification
 
 Run `pnpm run codegen:check` to compare every owned output with freshly generated text without modifying files. The full local release gate runs this check before builds and tests.
 
-Refreshes stage complete output files before replacing the owned paths. Staging failures leave the old bytes untouched, and handled replacement failures trigger rollback. If rollback fails, the error names any retained recovery copy. The generator assumes one writer. An abrupt stop between the two Myers32 A replacements may leave complete but mismatched files; `codegen:check` detects this, and rerunning the refresh repairs it.
+Refreshes stage the complete group before replacing any file. A handled replacement failure rolls back earlier replacements in the group. If rollback fails, the error names any retained recovery copy. The generator assumes one writer. An abrupt stop between renames may leave complete but mismatched files. `codegen:check` detects drift, and rerunning the refresh repairs it.

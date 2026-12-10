@@ -9,8 +9,8 @@ import { myers_x64 } from './myers_x64.js';
 /**
  * Computes Levenshtein distance with full UTF-16 code-unit PEQ tables.
  *
- * This explicit path avoids adding per-call Unicode routing to the default
- * low-memory hot path.
+ * This explicit entry point is retained for callers that select it directly.
+ * The default distance also compares full-width UTF-16 code units.
  *
  * @param {string} a - First string.
  * @param {string} b - Second string.

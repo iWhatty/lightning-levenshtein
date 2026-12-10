@@ -2,6 +2,10 @@
 
 What changed for people using the package, per release. Entries before 0.0.5 were reconstructed from git history.
 
+## Unreleased
+
+- A failed scratch-buffer allocation no longer changes the result of a later distance call.
+
 ## 0.1.0
 
 - **Behavior change.** The default `distance`, `distanceMax` and `closest` now handle all UTF-16 code units. Inputs containing Cyrillic, CJK scripts or emoji can return corrected distances or a different closest match.

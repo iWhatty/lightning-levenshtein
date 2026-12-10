@@ -69,25 +69,17 @@ out.push('');
 return out.join('\n');
 }
 
-const check = process.argv.includes('--check');
-
+const full = generate({ maxLength: 32, exportTable: false, dispatcher: true });
+// The /slim entry unrolls only the lengths most words fit in, and binds its
+// generic 32-bit and blockwise tiers to the exported table.
+const slim = generate({ maxLength: 16, exportTable: true, dispatcher: false });
 writeOrCheckGeneratedOutputs({
-  generated: generate({ maxLength: 32, exportTable: false, dispatcher: true }),
-  outputPaths: [
-    path.resolve(__dirname, '..', 'artifacts', 'myers32-unrolledA.js'),
-    path.resolve(__dirname, '..', '..', 'src', 'v2', 'myers32-unrolledA.js')
+  outputs: [
+    { file: path.resolve(__dirname, '..', 'artifacts', 'myers32-unrolledA.js'), generated: full },
+    { file: path.resolve(__dirname, '..', '..', 'src', 'v2', 'myers32-unrolledA.js'), generated: full },
+    { file: path.resolve(__dirname, '..', '..', 'src', 'myers_32_unrolled16.js'), generated: slim },
   ],
   label: 'Myers32 A',
   refreshCommand: 'pnpm run codegen:myers32:a',
-  check,
-});
-
-// The /slim entry unrolls only the lengths most words fit in, and binds its
-// generic 32-bit and blockwise tiers to the exported table.
-writeOrCheckGeneratedOutputs({
-  generated: generate({ maxLength: 16, exportTable: true, dispatcher: false }),
-  outputPaths: [path.resolve(__dirname, '..', '..', 'src', 'myers_32_unrolled16.js')],
-  label: 'Myers32 A slim',
-  refreshCommand: 'pnpm run codegen:myers32:a',
-  check,
+  check: process.argv.includes('--check'),
 });

@@ -8,7 +8,7 @@ The default command is correctness-only and writes no performance data:
 pnpm run bench:diagnostics:verify
 ```
 
-It covers the seven documented workload families at `1/2/3`, `31/32/33`, `63/64/65`, `95/96/97`, `127/128/129`, `223/224/225`, `255/256/257`, and `511/512/513`.
+It covers the seven documented workload families, the v2 dispatch edges, and the slim edge at `15/16/17`. Correctness checks include the default and slim entries across text domains, including BMP. The measured command keeps the v1 target catalog and length grid so saved runs remain comparable within their existing protocol.
 
 Use a narrow smoke check while developing generators:
 

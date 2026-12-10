@@ -3,16 +3,15 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 
 function writeOrCheckGeneratedOutputs({
-  generated,
-  outputPaths,
+  outputs: specifications,
   label,
   refreshCommand,
   check,
 }) {
-  const outputs = preflightOutputs(outputPaths);
+  const outputs = preflightOutputs(specifications);
 
   if (check) {
-    const stalePaths = outputs.filter(({ file }) =>
+    const stalePaths = outputs.filter(({ file, generated }) =>
       !fs.existsSync(file) || normalizeEol(fs.readFileSync(file, 'utf8')) !== generated
     );
 
@@ -36,7 +35,7 @@ function writeOrCheckGeneratedOutputs({
       const descriptor = fs.openSync(temporary, 'wx');
       output.temporary = temporary;
       try {
-        fs.writeFileSync(descriptor, generated, 'utf8');
+        fs.writeFileSync(descriptor, output.generated, 'utf8');
       } finally {
         fs.closeSync(descriptor);
       }
@@ -74,17 +73,18 @@ function writeOrCheckGeneratedOutputs({
   for (const { file } of outputs) console.log(`Generated ${file}`);
 }
 
-function preflightOutputs(outputPaths) {
-  if (!Array.isArray(outputPaths) || outputPaths.length === 0) {
+function preflightOutputs(specifications) {
+  if (!Array.isArray(specifications) || specifications.length === 0) {
     throw new TypeError('Generated outputs require at least one path');
   }
 
   const names = new Set();
   const identities = new Set();
-  return outputPaths.map((outputPath) => {
+  return specifications.map(({ file: outputPath, generated }) => {
     if (typeof outputPath !== 'string' || outputPath.length === 0) {
       throw new TypeError('Generated output path must be a non-empty string');
     }
+    if (typeof generated !== 'string') throw new TypeError('Generated output must be a string');
     const file = path.resolve(outputPath);
     const name = process.platform === 'win32' ? file.toLowerCase() : file;
     if (names.has(name)) throw new Error(`Generated output paths alias: ${file}`);
@@ -114,7 +114,7 @@ function preflightOutputs(outputPaths) {
       if (identities.has(identity)) throw new Error(`Generated output paths alias: ${file}`);
       identities.add(identity);
     }
-    return { file, existed: Boolean(stat), published: false, keepBackup: false };
+    return { file, generated, existed: Boolean(stat), published: false, keepBackup: false };
   });
 }
 

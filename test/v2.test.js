@@ -1,4 +1,6 @@
 import { levenshteinLightning } from "../src/v2/index.js";
+import { referenceDistance } from "../bench/reference-distance.js";
+import { V2_DISPATCH_EDGE_LENGTHS } from "../bench/diagnostics/dispatch-edges.js";
 import { levenshteinLightning as levenshteinLightningMin } from "../dist/lightning-levenshtein-v2.min.js";
 
 const implementations = [levenshteinLightning, levenshteinLightningMin];
@@ -7,31 +9,6 @@ function expectDistance(a, b, expected) {
   for (const implementation of implementations) {
     expect(implementation(a, b)).toBe(expected);
   }
-}
-
-function referenceDistance(a, b) {
-  if (a.length > b.length) {
-    const temporary = a;
-    a = b;
-    b = temporary;
-  }
-
-  const row = Array.from({ length: a.length + 1 }, (_, i) => i);
-
-  for (let i = 1; i <= b.length; i++) {
-    let diagonal = row[0];
-    row[0] = i;
-
-    for (let j = 1; j <= a.length; j++) {
-      const previous = row[j];
-      row[j] = b.charCodeAt(i - 1) === a.charCodeAt(j - 1)
-        ? diagonal
-        : Math.min(diagonal, row[j], row[j - 1]) + 1;
-      diagonal = previous;
-    }
-  }
-
-  return row[a.length];
 }
 
 function createRandom(seed) {
@@ -83,9 +60,7 @@ test("matches the reference across generalized and 256-character tiers", () => {
 });
 
 test("handles single edits at every production dispatch edge", () => {
-  const lengths = [1, 2, 3, 31, 32, 33, 63, 64, 65, 95, 96, 97, 127, 128, 129, 223, 224, 225, 255, 256, 257, 511, 512, 513];
-
-  for (const length of lengths) {
+  for (const length of V2_DISPATCH_EDGE_LENGTHS) {
     const base = "a".repeat(length);
     const middle = length >> 1;
     const substitution = `${base.slice(0, middle)}b${base.slice(middle + 1)}`;

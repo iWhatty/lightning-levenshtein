@@ -2,6 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { createRequire } from "module";
+import { runInNewContext } from "node:vm";
 import { jest } from "@jest/globals";
 
 const require = createRequire(import.meta.url);
@@ -62,6 +63,33 @@ test("failed second publication rolls first output back", () => {
   expectOldPair();
   expectNoOwnedFiles();
   expect(console.log).not.toHaveBeenCalled();
+});
+
+test("Myers32 A restores both full outputs if slim publication fails", () => {
+  const comparison = path.join(directory, "codegen", "artifacts", "myers32-unrolledA.js");
+  const production = path.join(directory, "src", "v2", "myers32-unrolledA.js");
+  const slim = path.join(directory, "src", "myers_32_unrolled16.js");
+  const destinations = [comparison, production, slim];
+  for (const [index, file] of destinations.entries()) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `original ${index}`);
+  }
+  const script = fs.readFileSync(new URL("../codegen/tools/generateMyers32-A.cjs", import.meta.url), "utf8");
+  const rename = fs.renameSync;
+  jest.spyOn(fs, "renameSync").mockImplementation((from, to) => {
+    if (to === slim && from.endsWith(".codegen-temp")) throw new Error("simulated slim rename failure");
+    return rename(from, to);
+  });
+
+  expect(() => runInNewContext(script, {
+    __dirname: path.join(directory, "codegen", "tools"),
+    process: { argv: [] },
+    require: (name) => name === "path" ? path : { writeOrCheckGeneratedOutputs },
+  })).toThrow("simulated slim rename failure");
+  for (const [index, file] of destinations.entries()) {
+    expect(fs.readFileSync(file, "utf8")).toBe(`original ${index}`);
+    expect(fs.readdirSync(path.dirname(file)).filter((name) => /\.codegen-(temp|backup)$/.test(name))).toEqual([]);
+  }
 });
 
 test("backup failure leaves both outputs untouched", () => {
@@ -212,8 +240,7 @@ test("two-output and one-output refresh publish exact bytes without leftovers", 
 
 function refresh(outputPaths, check = false) {
   writeOrCheckGeneratedOutputs({
-    generated: "new output\n",
-    outputPaths,
+    outputs: outputPaths.map((file) => ({ file, generated: "new output\n" })),
     label: "test",
     refreshCommand: "pnpm run codegen:test",
     check,

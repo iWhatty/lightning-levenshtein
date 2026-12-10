@@ -17,8 +17,10 @@ export function createMyersX(peq) {
 
   const ensureScratch = (size) => {
     if (phcBuf.length < size) {
-      phcBuf = new Int32Array(size);
-      mhcBuf = new Int32Array(size);
+      const nextPhc = new Int32Array(size);
+      const nextMhc = new Int32Array(size);
+      phcBuf = nextPhc;
+      mhcBuf = nextMhc;
     }
     let i = size;
     while (i--) {

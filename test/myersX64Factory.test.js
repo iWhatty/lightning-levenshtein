@@ -1,4 +1,5 @@
 import { createMyersX64 } from "../src/myers_x64_factory.js";
+import { referenceDistance } from "../bench/reference-distance.js";
 import { myers_x64 } from "../src/myers_x64.js";
 
 const lengths = [65, 96, 127, 128, 191, 256, 513];
@@ -61,22 +62,4 @@ function patternedString(length, alphabet, offset) {
     value += alphabet[(i * 7 + offset) % alphabet.length];
   }
   return value;
-}
-
-function referenceDistance(a, b) {
-  if (a.length > b.length) [a, b] = [b, a];
-  const row = Array.from({ length: a.length + 1 }, (_, index) => index);
-
-  for (let i = 1; i <= b.length; i++) {
-    let previous = i;
-    for (let j = 1; j <= a.length; j++) {
-      const diagonal = row[j - 1];
-      const cost = a.charCodeAt(j - 1) === b.charCodeAt(i - 1) ? 0 : 1;
-      row[j - 1] = previous;
-      previous = Math.min(row[j] + 1, previous + 1, diagonal + cost);
-    }
-    row[a.length] = previous;
-  }
-
-  return row[a.length];
 }

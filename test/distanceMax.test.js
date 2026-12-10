@@ -1,23 +1,5 @@
 import { distanceMax } from "../src/index.js";
-
-function referenceDistance(a, b) {
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
-
-  for (let i = 1; i <= a.length; i++) {
-    let diagonal = row[0];
-    row[0] = i;
-
-    for (let j = 1; j <= b.length; j++) {
-      const previous = row[j];
-      row[j] = a[i - 1] === b[j - 1]
-        ? diagonal
-        : Math.min(diagonal, row[j], row[j - 1]) + 1;
-      diagonal = previous;
-    }
-  }
-
-  return row[b.length];
-}
+import { referenceDistance } from "../bench/reference-distance.js";
 
 function binaryStrings(maxLength) {
   const strings = [""];

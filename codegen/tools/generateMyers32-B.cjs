@@ -69,8 +69,7 @@ out.push('');
 const generated = out.join('\n');
 const outputPath = path.resolve(__dirname, '..', 'artifacts', 'myers32-unrolledB.js');
 writeOrCheckGeneratedOutputs({
-  generated,
-  outputPaths: [outputPath],
+  outputs: [{ file: outputPath, generated }],
   label: 'Myers32 B',
   refreshCommand: 'pnpm run codegen:myers32:b',
   check: process.argv.includes('--check'),

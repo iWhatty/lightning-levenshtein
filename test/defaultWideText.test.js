@@ -5,6 +5,7 @@ import {
   closest as closestMin
 } from "../dist/lightning-levenshtein.min.js";
 import { referenceDistance } from "../bench/reference-distance.js";
+import { codeUnits } from "./fixtures/code-units.js";
 
 // The default API uses full-width UTF-16 code-unit tables at every length.
 // Before that, a code unit above 255 never matched anything, itself included,
@@ -44,7 +45,7 @@ function randomString(random, length, alphabet) {
 }
 
 function substitute(random, value, edits, alphabet) {
-  const units = Array.from(value, (c) => c.charCodeAt(0));
+  const units = codeUnits(value);
   for (let e = 0; e < edits; e++) {
     units[(random() * units.length) | 0] = alphabet[(random() * alphabet.length) | 0];
   }

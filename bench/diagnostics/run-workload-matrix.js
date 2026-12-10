@@ -17,15 +17,15 @@ import {
 import { referenceDistance } from "../reference-distance.js";
 import { buildWorkloadPairs, WORKLOAD_FAMILIES } from "../workloads.js";
 import { targetsForDomain } from "./targets.js";
+import { VERIFICATION_EDGE_LENGTHS, V2_DISPATCH_EDGE_LENGTHS } from "./dispatch-edges.js";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const DEFAULT_LENGTHS = [
-  1, 2, 3, 31, 32, 33, 63, 64, 65, 95, 96, 97,
-  127, 128, 129, 223, 224, 225, 255, 256, 257, 511, 512, 513,
-];
 const DEFAULT_SEEDS = [1337, 7331, 20250321];
 const options = parseArguments(stripArgumentSeparator(process.argv.slice(2)));
 if (options.measure) options.outDir = requireExternalOutputDirectory(options.outDir, ROOT_DIR);
+const selectTargets = options.measure
+  ? targetsForDomain
+  : (await import("./verification-targets.js")).verificationTargetsForDomain;
 const command = { ...options };
 delete command.outDir;
 const results = {
@@ -59,7 +59,7 @@ const results = {
 
 for (const family of options.families) {
   const definition = WORKLOAD_FAMILIES[family];
-  const targets = targetsForDomain(definition.domain);
+  const targets = selectTargets(definition.domain);
   results.results[family] = {};
   console.log(`\n=== ${family} (${definition.domain}) ===`);
 
@@ -138,7 +138,7 @@ function benchOne(fn, pairs, durationMs) {
 function parseArguments(args) {
   const parsed = {
     families: Object.keys(WORKLOAD_FAMILIES),
-    lengths: DEFAULT_LENGTHS,
+    lengths: null,
     seeds: DEFAULT_SEEDS,
     pairs: 24,
     durationMs: 200,
@@ -166,6 +166,7 @@ function parseArguments(args) {
     else if (argument.startsWith("--out-dir=")) parsed.outDir = argument.slice(10);
     else throw new Error(`unknown argument: ${argument}`);
   }
+  parsed.lengths ??= parsed.measure ? V2_DISPATCH_EDGE_LENGTHS : VERIFICATION_EDGE_LENGTHS;
   return parsed;
 }
 

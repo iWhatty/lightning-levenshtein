@@ -1,6 +1,7 @@
 import { aggregateDiagnosticRuns } from "../bench/diagnostics/aggregate.js";
 import { WORKLOAD_FAMILIES } from "../bench/workloads.js";
 import { targetsForDomain } from "../bench/diagnostics/targets.js";
+import { verificationTargetsForDomain } from "../bench/diagnostics/verification-targets.js";
 
 const TARGETS = [
   "default", "v2", "unicode", "profile-code-unit-throw", "profile-ascii-throw",
@@ -16,6 +17,13 @@ describe("diagnostic aggregation", () => {
     expect(targetsForDomain("bmp").map(([name]) => name)).toEqual(
       ["v2", "unicode", "profile-code-unit-throw"]
     );
+  });
+  test("verification adds wide default and slim coverage without extending measured evidence", () => {
+    for (const domain of ["ascii", "latin1", "bmp"]) {
+      const measured = targetsForDomain(domain).map(([name]) => name);
+      const verification = verificationTargetsForDomain(domain).map(([name]) => name);
+      expect(verification).toEqual([...measured, ...(domain === "bmp" ? ["default"] : []), "slim"]);
+    }
   });
   test("combines paired repetitions by workload, length, and target", () => {
     const runs = [

@@ -1,7 +1,8 @@
 import { buildWorkloadPairs, WORKLOAD_FAMILIES } from "../bench/workloads.js";
 import { referenceDistance } from "../bench/reference-distance.js";
 import { verifyTargets } from "../bench/harness.js";
-import { targetsForDomain } from "../bench/diagnostics/targets.js";
+import { verificationTargetsForDomain } from "../bench/diagnostics/verification-targets.js";
+import { codeUnits } from "./fixtures/code-units.js";
 
 describe("benchmark workload generators", () => {
   test.each(Object.keys(WORKLOAD_FAMILIES))("%s is deterministic", (family) => {
@@ -40,15 +41,17 @@ describe("benchmark workload generators", () => {
     expect(Math.max(...bmp.flatMap(codeUnits))).toBeLessThanOrEqual(65535);
   });
 
+  test("code-unit fixtures preserve paired and unpaired surrogates", () => {
+    expect(codeUnits("\uD83D\uDE00\uDE01\u0061\uD83C")).toEqual([
+      0xd83d, 0xde00, 0xde01, 0x61, 0xd83c,
+    ]);
+  });
+
   test.each(Object.entries(WORKLOAD_FAMILIES))(
     "%s verifies against every compatible production target",
     (family, { domain }) => {
       const pairs = buildWorkloadPairs({ family, count: 8, length: 33, seed: 17 });
-      expect(() => verifyTargets(referenceDistance, targetsForDomain(domain), pairs)).not.toThrow();
+      expect(() => verifyTargets(referenceDistance, verificationTargetsForDomain(domain), pairs)).not.toThrow();
     }
   );
 });
-
-function codeUnits(value) {
-  return Array.from({ length: value.length }, (_, index) => value.charCodeAt(index));
-}
