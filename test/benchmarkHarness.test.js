@@ -127,6 +127,19 @@ describe("benchmark harness", () => {
     expect(() => aggregateRuns([second, structuredClone(second)])).toThrow("expectedDistanceChecksum");
   });
 
+  test.each([
+    [{ calls: 201 }, "complete dataset batches"],
+    [{ elapsed: 0.25 }, "shorter than the requested duration"],
+    [{ timedChecksum: 0x1_0000_0000 }, "unsigned 32-bit value"],
+  ])("package aggregation rejects impossible timed measurements (%s)", (changes, message) => {
+    const run = rawRun("run-0", 0, [20, 30], [10, 15]);
+    const sample = run.results[8][LIGHTNING].seedRuns[0];
+    Object.assign(sample, changes);
+    sample.opsPerMs = sample.calls / sample.elapsed;
+    sample.opsPerSec = sample.opsPerMs * 1000;
+    expect(() => aggregateRuns([run])).toThrow(message);
+  });
+
   test("rejects missing provenance and incomplete configured matrix", () => {
     const run = rawRun("run-0", 0, [20, 30], [10, 15]);
     delete run.meta.revision;

@@ -1,11 +1,8 @@
 // bench/packages/render-readme-relative-fastest-chart.js
 
-import fs from "fs";
 import path from "path";
-import { loadPromotedBenchmark } from "./evidence.js";
-
-const ROOT = path.resolve("bench/packages");
-const OUT_FILE = path.join(ROOT, "relative-to-fastest-levenshtein.svg");
+import { PACKAGES_DIR } from "./evidence.js";
+import { writeChartWhenInvoked } from "./render-cli.js";
 
 
 const BASELINE = "fastest-levenshtein";
@@ -293,15 +290,9 @@ function renderSvg({ algorithms, series, lengths }) {
   return parts.join("\n");
 }
 
-function main() {
-  const data = loadPromotedBenchmark();
-  const chartData = buildRelativeSeries(data);
-  const svg = renderSvg(chartData);
+export const relativeFastestChart = {
+  file: path.join(PACKAGES_DIR, "relative-to-fastest-levenshtein.svg"),
+  render: (data) => renderSvg(buildRelativeSeries(data)),
+};
 
-  fs.mkdirSync(ROOT, { recursive: true });
-  fs.writeFileSync(OUT_FILE, svg, "utf8");
-
-  console.log(`✅ Wrote ${OUT_FILE}`);
-}
-
-main();
+writeChartWhenInvoked(import.meta.url, relativeFastestChart);

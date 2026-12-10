@@ -283,7 +283,7 @@ function createFixture() {
   const sourceFiles = [
     "bench/data.js", "bench/harness.js", "bench/run-evidence.js", "bench/workloads.js",
     "bench/cli-arguments.js", "bench/evidence-files.js", "bench/import-runs.js",
-    "bench/packages/aggregate.js", "bench/packages/aggregate-runs.js",
+    "bench/packages/aggregate.js", "bench/packages/aggregate-runs.js", "bench/packages/suite-v2.js",
     "bench/packages/evidence.js", "bench/packages/promote-aggregate.js",
     "bench/diagnostics/aggregate.js", "bench/diagnostics/aggregate-runs.js",
   ];

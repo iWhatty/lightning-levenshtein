@@ -28,7 +28,7 @@ node bench/packages/run-bench.js --repetition=2 --out-dir=../lightning-evidence/
 
 `pnpm run bench:packages` also requires an explicit external `--out-dir` for measured collection. The obsolete `bench:packages:all` shortcut was removed; it could not supply that directory or perform evidence review and promotion. Use the separate import, aggregate, promotion, and render steps below after reviewing raw evidence.
 
-Each invocation writes a uniquely named schema-v2 document into that directory, using atomic exclusive publication. The output filesystem must support hard links (for example, NTFS); unsupported filesystems fail without leaving partial evidence. The document includes revision state, dependency and runtime versions, command configuration, deterministic target order, separate dataset and expected-distance checksums, consumed timed checksums, and individual seed samples. External collection leaves the checkout clean between repetitions. A real source, dependency, or configuration edit still changes Git status; such runs cannot qualify together.
+Each invocation writes a uniquely named schema-v2 document into that directory, using atomic exclusive publication. The output filesystem must support hard links (for example, NTFS); unsupported filesystems fail without leaving partial evidence. The document includes revision state, dependency and runtime versions, command configuration, deterministic target order, separate dataset and expected-distance checksums, consumed timed checksums, and individual seed samples. Each timed sample must cover complete dataset batches, run for at least the requested duration, and report an unsigned 32-bit timed checksum. The [schema-v2 target order](../suite-v2.js) is shared by collection and validation. Add a new suite version for changes to the target set, including a future `/slim` comparison. External collection leaves the checkout clean between repetitions. A real source, dependency, or configuration edit still changes Git status; such runs cannot qualify together.
 
 Do not rename a run to conceal its origin. Add a short companion note when background load, power policy, affinity, or other conditions materially differ from the host's normal qualification state.
 
@@ -52,7 +52,7 @@ The aggregate reports mean, median, minimum, maximum, population standard deviat
 
 ## Promotion
 
-Validate the currently selected evidence without changing generated files:
+Validate the currently selected evidence and regenerate the expected publication in memory. The check compares the README benchmark sections, standalone summary, and all four published SVGs with their saved contents after normalizing line endings.
 
 ```bash
 pnpm run bench:packages:promotion:check

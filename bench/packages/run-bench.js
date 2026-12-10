@@ -16,6 +16,7 @@ import {
 import { balancedTargetOrder, checksumPairs, verifyTargets } from "../harness.js";
 import { requireExternalOutputDirectory, writeEvidenceExclusive } from "../evidence-files.js";
 import { referenceDistance } from "../reference-distance.js";
+import { PACKAGE_SUITE_V2, PACKAGE_TARGET } from "./suite-v2.js";
 
 import { distance as fastestLevenshtein } from "fastest-levenshtein";
 import jsLevenshtein from "js-levenshtein";
@@ -40,14 +41,15 @@ const DEFAULTS = {
   repetition: 0,
 };
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-const TARGETS = [
-  ["lightning-levenshtein-v2", levenshteinLightning],
-  ["lightning-levenshtein-v1", levenshteinLightningV1],
-  ["fastest-levenshtein", fastestLevenshtein],
-  ["js-levenshtein", jsLevenshtein],
-  ["leven", leven],
-  ["levenshtein-edit-distance", levenshteinEditDistance],
-];
+const implementations = {
+  [PACKAGE_TARGET.v2]: levenshteinLightning,
+  [PACKAGE_TARGET.v1]: levenshteinLightningV1,
+  [PACKAGE_TARGET.fastest]: fastestLevenshtein,
+  [PACKAGE_TARGET.js]: jsLevenshtein,
+  [PACKAGE_TARGET.leven]: leven,
+  [PACKAGE_TARGET.editDistance]: levenshteinEditDistance,
+};
+const TARGETS = PACKAGE_SUITE_V2.targets.map((name) => [name, implementations[name]]);
 
 const options = parseArguments(stripArgumentSeparator(process.argv.slice(2)));
 if (!options.verifyOnly) options.outDir = requireExternalOutputDirectory(options.outDir, ROOT_DIR);
@@ -61,7 +63,7 @@ const results = {
     revision,
     packageVersion: PACKAGE_JSON.version,
     dependencyVersions: Object.fromEntries(
-      TARGETS.slice(2).map(([name]) => [name, installedVersion(name)])
+      PACKAGE_SUITE_V2.dependencies.map((name) => [name, installedVersion(name)])
     ),
     command: {
       lengths: options.lengths,
@@ -73,11 +75,11 @@ const results = {
       verifyOnly: options.verifyOnly,
     },
     alphabet: ALPHABET,
-    workload: "random-equal-length-ascii",
+    workload: PACKAGE_SUITE_V2.workload,
     unit: "ops/sec",
     primaryMetric: "meanOpsPerMs",
     aggregation: "arithmetic mean across seeds within one complete-suite repetition",
-    baseline: "fastest-levenshtein",
+    baseline: PACKAGE_SUITE_V2.baseline,
     runtime: {
       node: process.version,
       v8: process.versions.v8,

@@ -1,11 +1,8 @@
 // bench/packages/render-readme-rank-chart.js
 
-import fs from "fs";
 import path from "path";
-import { loadPromotedBenchmark } from "./evidence.js";
-
-const ROOT = path.resolve("bench/packages");
-const OUT_FILE = path.join(ROOT, "mean-rank-log-chart.svg");
+import { PACKAGES_DIR } from "./evidence.js";
+import { writeChartWhenInvoked } from "./render-cli.js";
 
 const WIDTH = 1100;
 const HEIGHT = 620;
@@ -239,15 +236,9 @@ function renderSvg({ algorithms, series, lengths }) {
   return parts.join("\n");
 }
 
-function main() {
-  const data = loadPromotedBenchmark();
-  const chartData = buildRankSeries(data);
-  const svg = renderSvg(chartData);
+export const rankChart = {
+  file: path.join(PACKAGES_DIR, "mean-rank-log-chart.svg"),
+  render: (data) => renderSvg(buildRankSeries(data)),
+};
 
-  fs.mkdirSync(ROOT, { recursive: true });
-  fs.writeFileSync(OUT_FILE, svg, "utf8");
-
-  console.log(`✅ Wrote ${OUT_FILE}`);
-}
-
-main();
+writeChartWhenInvoked(import.meta.url, rankChart);

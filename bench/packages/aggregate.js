@@ -4,15 +4,12 @@ import {
   assertMeasurement, assertPositiveNumber, assertProvenance, assertRecord,
   assertString, assertUniqueList, assertUniqueRunIds,
 } from "../run-evidence.js";
+import { PACKAGE_SUITE_V2 } from "./suite-v2.js";
 
-const TARGETS = [
-  "lightning-levenshtein-v2", "lightning-levenshtein-v1", "fastest-levenshtein",
-  "js-levenshtein", "leven", "levenshtein-edit-distance",
-];
+const { targets: TARGETS, dependencies: DEPENDENCIES } = PACKAGE_SUITE_V2;
 export const PACKAGE_TARGET_COUNT = TARGETS.length;
-const DEPENDENCIES = TARGETS.slice(2);
 
-export function aggregateRuns(runs, baselineName = "fastest-levenshtein") {
+export function aggregateRuns(runs, baselineName = PACKAGE_SUITE_V2.baseline) {
   if (runs.length < 1) throw new TypeError("at least one raw run is required");
   for (const run of runs) validateRun(run);
   assertUniqueRunIds(runs, (run) => run.meta.runId, "raw run");
@@ -139,7 +136,7 @@ function configurationSignature(run) {
 }
 
 function validateEvidenceShape(run) {
-  const expectedSeeds = run.meta.command.seeds;
+  const { seeds: expectedSeeds, pairs, durationMs } = run.meta.command;
   assertExactMembers(Object.keys(run.results), run.meta.command.lengths.map(String), "benchmark result lengths");
 
   for (const length of run.meta.command.lengths) {
@@ -162,7 +159,7 @@ function validateEvidenceShape(run) {
         assertChecksum(sample.expectedDistanceChecksum, `${label} expectedDistanceChecksum`);
         assertInteger(sample.orderPosition, `${label} orderPosition`);
         if (sample.orderPosition >= TARGETS.length) throw new Error(`${label} orderPosition is out of range`);
-        assertMeasurement(sample, label, true);
+        assertPackageMeasurement(sample, label, pairs, durationMs);
       }
       const signature = JSON.stringify(sampleEvidence(seedRuns));
       if (canonicalSignature === undefined) canonicalSignature = signature;
@@ -179,6 +176,13 @@ function validateEvidenceShape(run) {
       }
     }
   }
+}
+
+function assertPackageMeasurement(sample, label, pairs, durationMs) {
+  assertMeasurement(sample, label, true);
+  if (sample.calls % pairs !== 0) throw new Error(`${label} calls must cover complete dataset batches`);
+  if (sample.elapsed < durationMs) throw new Error(`${label} elapsed is shorter than the requested duration`);
+  if (sample.timedChecksum > 0xffffffff) throw new Error(`${label} timedChecksum must be an unsigned 32-bit value`);
 }
 
 function evidenceShape(run) {

@@ -1,11 +1,8 @@
 // bench/packages/render-relative-bar-chart.js
 
-import fs from "fs";
 import path from "path";
-import { loadPromotedBenchmark } from "./evidence.js";
-
-const ROOT = path.resolve("bench/packages");
-const OUT_FILE = path.join(ROOT, "relative-performance.svg");
+import { PACKAGES_DIR } from "./evidence.js";
+import { writeChartWhenInvoked } from "./render-cli.js";
 
 const TARGET = "lightning-levenshtein-v2";
 const BASELINE = "fastest-levenshtein";
@@ -169,15 +166,9 @@ function renderSvg(rows) {
   return parts.join("\n");
 }
 
-function main() {
-  const data = loadPromotedBenchmark();
-  const rows = buildRatios(data);
-  const svg = renderSvg(rows);
+export const relativeBarChart = {
+  file: path.join(PACKAGES_DIR, "relative-performance.svg"),
+  render: (data) => renderSvg(buildRatios(data)),
+};
 
-  fs.mkdirSync(ROOT, { recursive: true });
-  fs.writeFileSync(OUT_FILE, svg, "utf8");
-
-  console.log(`✅ Wrote ${OUT_FILE}`);
-}
-
-main();
+writeChartWhenInvoked(import.meta.url, relativeBarChart);

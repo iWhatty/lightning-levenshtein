@@ -1,3 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { checkRenderedBenchmark } from "../bench/packages/check-rendered-benchmark.js";
 import {
   loadPromotedBenchmark,
   normalizePromotedBenchmark,
@@ -77,6 +81,37 @@ describe("benchmark evidence promotion", () => {
       "Highest mean throughput in this checked-in Node benchmark.",
       data
     )).toBe(true);
+  });
+
+  test("all published benchmark output matches the current promotion", () => {
+    const data = loadPromotedBenchmark();
+    expect(() => checkRenderedBenchmark(data)).not.toThrow();
+  });
+
+  test.each([
+    ["throughput claim", /\*\*[\d.]+ ops\/ms\*\*/, "**999999 ops/ms**"],
+    ["table", "| Test Target |", "| Renamed Target |"],
+    ["runtime", /(<!-- benchmark-environment:start -->\r?\n)[^\r\n]+/, "$1Unexpected runtime."],
+  ])("the promotion gate rejects a stale README %s", (_, from, to) => {
+    const read = (file) => {
+      const content = fs.readFileSync(file, "utf8");
+      return path.basename(file) === "README.md" ? content.replace(from, to) : content;
+    };
+    expect(() => checkRenderedBenchmark(loadPromotedBenchmark(), read)).toThrow("Stale benchmark output in README.md");
+  });
+
+  test.each([
+    "README-benchmark.md",
+    "relative-performance.svg",
+    "mean-ops-loglog-chart.svg",
+    "relative-to-fastest-levenshtein.svg",
+    "mean-rank-log-chart.svg",
+  ])("the promotion gate rejects stale %s", (staleFile) => {
+    const read = (file) => {
+      const content = fs.readFileSync(file, "utf8");
+      return path.basename(file) === staleFile ? content.slice(1) : content;
+    };
+    expect(() => checkRenderedBenchmark(loadPromotedBenchmark(), read)).toThrow(staleFile);
   });
 });
 
