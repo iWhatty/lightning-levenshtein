@@ -1,6 +1,6 @@
 # Agent Handoff
 
-Status date: 2026-08-11
+Status date: 2026-12-10
 
 ## Mission
 
@@ -8,9 +8,17 @@ Maintain and sharpen `lightning-levenshtein`: pure-JavaScript Levenshtein distan
 
 Project goal is not an unqualified “fastest everywhere” claim. Goal is strongest defensible JavaScript performance for named workloads, runtimes, and hardware while keeping correctness, package shape, memory cost, and developer experience explicit.
 
-## Current Release State
+## Current Release and Development
 
-- npm `latest`: [`lightning-levenshtein@0.0.6`](https://www.npmjs.com/package/lightning-levenshtein)
+- Latest release recorded in this repository: `v0.1.0` at `872a15d`. See the [changelog](../CHANGELOG.md) for the release behavior.
+- Current work: [Scalability hardening sprint](./scalability-hardening-sprint.md), including its task docs and validation record.
+- The npm package is source-available. GitHub Actions is disabled, and `check:ci` is the local release gate.
+
+## Historical Release Evidence for 0.0.6
+
+The following details are from the 2026-08-11 handoff.
+
+- npm release: `lightning-levenshtein@0.0.6`
 - Release commit: `1db3b35` (`Harden npm package dry run`)
 - Git tag: `v0.0.6`, pushed and pointing at `1db3b35`
 - GitHub Release page: not created as of status date
@@ -52,7 +60,7 @@ Read in order:
 
 ## Public Package Surface
 
-Eight exported subpaths:
+Ten exported subpaths:
 
 - `lightning-levenshtein`: `distance`, `distanceMax`, `closest`
 - `lightning-levenshtein/min`: prebuilt default bundle
@@ -62,13 +70,15 @@ Eight exported subpaths:
 - `lightning-levenshtein/unicode/min`: prebuilt Unicode bundle
 - `lightning-levenshtein/profiles`: `createDistance`
 - `lightning-levenshtein/profiles/min`: prebuilt profiles bundle
+- `lightning-levenshtein/slim`: `distanceSlim`
+- `lightning-levenshtein/slim/min`: prebuilt slim bundle
 
-Keep default API limited to `distance`, `distanceMax`, and `closest`. Unicode and profiles stay explicit. Do not pull wide tables into default bundle.
+The default `distance`, `distanceMax`, and `closest` operate on UTF-16 code units with full-width tables. `/unicode` retains its explicit compatibility export. `/slim` shares one full-width table, while `/profiles` alone offers narrower profiles with explicit range policies.
 
-## Work Completed
+## Historical Work Through the 0.0.6 Handoff
 
 - Post-review maintenance work is recorded in the [Review hardening sprint](./review-hardening-sprint.md): complete raw-evidence validation, external collection and validated import, promotion recomputation, shell-free npm execution, semantic declaration exports, and ordered package conditions. Consult its [audit record](./review-hardening-audit.md) for actual completion and platform coverage rather than treating this historical handoff as current test evidence.
-- The [release delivery map](./release-delivery-map.md) records later patch-group reviews, clean-commit gates, and fresh-install evidence. It does not turn the historical `0.0.6` release state above into a new npm release.
+- The [release delivery map](./release-delivery-map.md) records later patch-group reviews, clean-commit gates, and fresh-install evidence.
 - Profile selection now uses explicit name routing, so prototype-inherited object keys cannot bypass unknown-profile validation.
 - Closure builds now fail closed if tracked `externs.js` is missing or omits a configured public export; build tooling no longer masks deletion, and profile extern coverage includes `createDistance`.
 - Closure compiler execution now bypasses shell command parsing, so workspace paths with spaces or metacharacters remain atomic arguments.
@@ -115,7 +125,7 @@ Release and benchmark status wording is reconciled across `text-profile-integrat
 
 ## Recommended Next Work
 
-The [Review hardening sprint](./review-hardening-sprint.md) and [audit record](./review-hardening-audit.md) document the earlier dirty-tree work. The [Release delivery map](./release-delivery-map.md) records the assembled review branch, later hardening commits, and passing Windows x64 clean-commit gates on Node 18.20.8 and 24.11.0. Fresh frozen-lockfile installs and full gates also passed on Windows Node 24.11.0 and WSL2 Linux Node 18.20.8; the [Node-version evidence register](./node-version-testing.md#evidence-register) keeps their exact commits and limits separate. Native macOS, Node 18.0, and other supported runtime patches remain untested here. The npm `0.0.6` release state above is historical; newer source on `main` is not a new npm release.
+The [current sprint](./scalability-hardening-sprint.md) records work and validation after `v0.1.0`. The [release delivery map](./release-delivery-map.md) and [Node-version evidence register](./node-version-testing.md#evidence-register) identify the commits and coverage of earlier platform runs.
 
 Order:
 
@@ -125,10 +135,9 @@ Order:
 4. Run quiet-host Intel qualification: three independent raw repetitions, aggregate, inspect stability, promote only if evidence merits README change.
 5. Run separate AMD and Apple Silicon qualification when maintainer provides machines. Never pool absolute throughput across machines.
 6. Treat browser/V8, Firefox/SpiderMonkey, and Safari/JavaScriptCore as separate evidence tracks.
-7. With maintainer approval, create GitHub Release `v0.0.6` from existing tag. Use `CHANGELOG.md` 0.0.6 section. Do not run Actions.
-8. Later: parameterized generated v2 width variants. Do not insert per-call width checks into hot kernels.
-9. Later: dense token API for DNA, proteins, phonemes, and transcript words.
-10. Later: AssemblyScript batch spike. Keep Wasm out of published package until boundary-inclusive evidence wins.
+7. Later: parameterized generated v2 width variants. Bind width before the hot path.
+8. Later: dense token API for phonemes and transcript words.
+9. Later: AssemblyScript batch spike. Keep Wasm out of the published package until boundary-inclusive evidence wins.
 
 ## Required Guardrails
 
@@ -148,6 +157,8 @@ Order:
 - Preserve unrelated user changes in dirty worktrees.
 
 ## Commands
+
+For a focused source runtime change, select the affected source-only suites, for example `pnpm.cmd test --runInBand test/distanceMax.test.js test/closest.test.js test/workloads.test.js`. Use `pnpm.cmd run bench:diagnostics:verify` for the broader correctness-only workload matrix. Suites that import `dist/` consume checked-in bundles, so run the full gate to rebuild and test the packaged paths.
 
 ```powershell
 pnpm.cmd run check:ci
@@ -189,7 +200,7 @@ pnpm run check:ci
 git status --porcelain=v1
 ```
 
-Record CPU model, Node and pnpm versions, full gate output, and final working-tree state. Stop and report any failure or generated-file diff; do not force-clean it. This gate includes codegen drift, source/import, docs, policy, builds, 24 Jest suites, package/type consumers, packed install, and exact tarball checks. Do not run timed qualification benchmarks, GitHub Actions, or npm publish as part of this transfer.
+Record CPU model, Node and pnpm versions, full gate output, and final working-tree state. Stop and report any failure or generated-file diff; do not force-clean it. This gate includes codegen drift, source/import, docs, policy, builds, Jest, package/type consumers, packed install, and exact tarball checks. Do not run timed qualification benchmarks, GitHub Actions, or npm publish as part of this transfer.
 
 ## npm Authentication Note
 
@@ -206,7 +217,7 @@ Never commit or paste real token into logs, issues, chat, or repository files. `
 
 - `pnpm run check:ci` green locally.
 - Source/codegen drift checks green.
-- All eight package subpaths import from packed install.
+- All ten package subpaths import from the packed install.
 - Type declarations match exports.
 - Exact pack manifest contains runtime, declarations, README assets, and controlling legal files only.
 - Benchmark claims identify workload and environment.
