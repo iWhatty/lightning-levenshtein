@@ -5,8 +5,8 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   rmSync,
+  statSync,
   writeFileSync
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -15,22 +15,23 @@ import { tmpdir } from "node:os";
 import { assertPackageDeclarations } from "./package-declaration-contract.mjs";
 import { PACKAGE_METADATA, PUBLIC_EXPORTS } from "./package-contract.mjs";
 import { assertPackageMetadata } from "./package-metadata-contract.mjs";
+import { assertPackedBytes, assertPackReport } from "./package-pack-contract.mjs";
 import { runNpm } from "./run-npm.mjs";
 import { runTypeScriptProject } from "./typescript-smoke.mjs";
 
 const node = process.execPath;
-const tempDir = mkdtempSync(join(tmpdir(), "lightning-levenshtein-pack-"));
-const cacheDir = join(tempDir, "npm-cache");
 const expectedPkg = JSON.parse(readFileSync("package.json", "utf8"));
-
+assertPackageMetadata({ pkg: expectedPkg, metadata: PACKAGE_METADATA });
+const tempDir = mkdtempSync(join(tmpdir(), "lightning-levenshtein-pack-"));
 try {
-  runNpm(
-    ["pack", "--silent", "--cache", cacheDir, "--pack-destination", tempDir],
-    { cwd: process.cwd() }
+  const cacheDir = join(tempDir, "npm-cache");
+  const report = runNpm(
+    ["pack", "--json", "--cache", cacheDir, "--pack-destination", tempDir],
+    { encoding: "utf8" }
   );
-
-  const tarball = readdirSync(tempDir).find((file) => file.endsWith(".tgz"));
-  assert.ok(tarball, "npm pack did not create a tarball");
+  const pack = assertPackReport(report, expectedPkg.version);
+  const tarball = join(tempDir, pack.filename);
+  assertPackedBytes(readFileSync(tarball), pack);
 
   writeFileSync(
     join(tempDir, "package.json"),
@@ -46,7 +47,7 @@ try {
       "--package-lock=false",
       "--cache",
       cacheDir,
-      join(tempDir, tarball)
+      tarball
     ],
     { cwd: tempDir }
   );
@@ -56,6 +57,11 @@ try {
     "node_modules",
     PACKAGE_METADATA.name
   );
+  for (const { path, size } of pack.files) {
+    const installed = statSync(join(installedRoot, path));
+    assert.ok(installed.isFile(), `Installed artifact is not a file: ${path}`);
+    assert.equal(installed.size, size, `Installed size differs from the tarball report: ${path}`);
+  }
   const installedPkg = JSON.parse(
     readFileSync(join(installedRoot, "package.json"), "utf8")
   );
@@ -115,7 +121,7 @@ await assertPackageRuntime(publicExports);
     label: "Packed-install TypeScript compilation",
   });
 
-  console.log("packed tarball install smoke check passed");
+  console.log(`packed tarball install smoke check passed (${pack.entryCount} files, SHA-1 ${pack.shasum})`);
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }

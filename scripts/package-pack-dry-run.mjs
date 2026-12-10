@@ -1,23 +1,19 @@
-import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { EXPECTED_PACKAGE_FILES, PACKAGE_METADATA } from "./package-contract.mjs";
+import { PACKAGE_METADATA } from "./package-contract.mjs";
 import { assertPackageMetadata } from "./package-metadata-contract.mjs";
+import { assertPackReport } from "./package-pack-contract.mjs";
 import { runNpm } from "./run-npm.mjs";
 
-const npm = "npm";
-const tempDir = mkdtempSync(join(tmpdir(), "lightning-levenshtein-pack-dry-"));
-const cacheDir = join(tempDir, "npm-cache");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+assertPackageMetadata({ pkg, metadata: PACKAGE_METADATA });
 const report = process.argv.includes("--report");
 
+const tempDir = mkdtempSync(join(tmpdir(), "lightning-levenshtein-pack-dry-"));
 try {
-  assertPackageMetadata({
-    pkg,
-    metadata: PACKAGE_METADATA,
-  });
+  const cacheDir = join(tempDir, "npm-cache");
 
   const stdout = runNpm([
     "pack",
@@ -29,15 +25,10 @@ try {
     tempDir
   ], { encoding: "utf8" });
 
-  const [pack] = JSON.parse(stdout);
-  assert.equal(pack.name, PACKAGE_METADATA.name);
-  assert.equal(pack.version, pkg.version);
-
-  const actualFiles = pack.files.map((file) => file.path).sort();
-  assert.deepEqual(actualFiles, EXPECTED_PACKAGE_FILES);
+  const pack = assertPackReport(stdout, pkg.version);
 
   console.log(
-    `package pack dry-run check passed (${pack.name}@${pack.version}, ${actualFiles.length} files, ${formatBytes(pack.size)} packed, ${formatBytes(pack.unpackedSize)} unpacked)`
+    `package pack dry-run check passed (${pack.name}@${pack.version}, ${pack.files.length} files, ${formatBytes(pack.size)} packed, ${formatBytes(pack.unpackedSize)} unpacked)`
   );
 
   if (report) {

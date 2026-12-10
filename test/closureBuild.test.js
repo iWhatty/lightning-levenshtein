@@ -19,7 +19,6 @@ import {
   copyFileAtomically,
   replaceFileAtomically,
   rewriteClosureExports,
-  selectClosureInputNames,
 } from "../scripts/closure-build.mjs";
 
 describe("Closure build path validation", () => {
@@ -192,19 +191,78 @@ describe("Closure bundle rewriting", () => {
       .toThrow("Closure output did not preserve global export: distance");
   });
 
-  test("includes only the current generated entry file", () => {
-    expect(selectClosureInputNames([
-      "distance.js",
-      "index.js",
-      "index_temp.js",
-      "profiles_temp.js",
-      "README.md",
-      "unicode_temp.js",
-    ], "index_temp.js")).toEqual([
-      "distance.js",
-      "index.js",
-      "index_temp.js",
-    ]);
+  test("rejects an export bridge with an unsupported shape", () => {
+    expect(() => rewriteClosureExports(
+      "const a=1; globalThis.distance=a;",
+      ["distance"]
+    )).toThrow(/global export|export bridge/);
+  });
+
+  test("rejects a bridge that assigns a member expression or an undeclared binding", () => {
+    expect(() => rewriteClosureExports(
+      'const a={fn:1};typeof globalThis!=="undefined"&&(globalThis.distance=a.fn);',
+      ["distance"]
+    )).toThrow(/export bridge/);
+    expect(() => rewriteClosureExports(
+      'typeof globalThis!=="undefined"&&(globalThis.distance=a);',
+      ["distance"]
+    )).toThrow(/undeclared binding/);
+  });
+
+  test("builds nested and shared imports while ignoring an unrelated temporary file", () => {
+    const directory = mkdtempSync(join(tmpdir(), "lightning-closure-graph-"));
+    const sourceDirectory = join(directory, "src");
+    const variant = join(sourceDirectory, "variant");
+    const entryFile = join(variant, "index.js");
+    const temporaryEntryFile = join(variant, "index_temp.js");
+    const outputFile = join(directory, "bundle.js");
+    try {
+      mkdirSync(join(variant, "internal"), { recursive: true });
+      writeFileSync(entryFile, 'export { distance } from "./internal/distance.js";\nimport { distance } from "./internal/distance.js";\n');
+      writeFileSync(join(variant, "internal", "distance.js"),
+        'import { score } from "../../shared.js";\nexport function distance(a, b) { return score(a, b); }\n');
+      writeFileSync(join(sourceDirectory, "shared.js"), "export function score(a, b) { return a.length + b.length; }\n");
+      writeFileSync(join(sourceDirectory, "unrelated_temp.js"), "var syntax = ;\n");
+      buildClosureBundle({
+        label: "import graph test",
+        sourceDirectory,
+        entryFile,
+        temporaryEntryFile,
+        outputFile,
+        exportNames: ["distance"],
+        includeExterns: false,
+      });
+      expect(readFileSync(outputFile, "utf8")).toMatch(/export \{[\w$]+ as distance\};/);
+      expect(existsSync(temporaryEntryFile)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test("preserves the published bundle when a global survives the compiler", () => {
+    const directory = mkdtempSync(join(tmpdir(), "lightning-closure-global-"));
+    const entryFile = join(directory, "index.js");
+    const temporaryEntryFile = join(directory, "index_temp.js");
+    const outputFile = join(directory, "bundle.js");
+    try {
+      writeFileSync(entryFile,
+        "export function distance(a, b) { return a.length + b.length; }\nglobalThis.temporaryLeak = 1;\n");
+      writeFileSync(outputFile, "old bundle");
+      expect(() => buildClosureBundle({
+        label: "global leak test",
+        sourceDirectory: directory,
+        entryFile,
+        temporaryEntryFile,
+        outputFile,
+        exportNames: ["distance"],
+        includeExterns: false,
+      })).toThrow(/temporary global export bridge/);
+      expect(readFileSync(outputFile, "utf8")).toBe("old bundle");
+      expect(existsSync(temporaryEntryFile)).toBe(false);
+      expect(existsSync(closureStagingFile(outputFile))).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   test("passes paths with spaces and shell metacharacters as atomic arguments", () => {

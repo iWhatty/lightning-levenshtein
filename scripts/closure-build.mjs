@@ -7,13 +7,16 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
-  readdirSync,
+  realpathSync,
   renameSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, resolve, win32 } from "node:path";
+import { dirname, extname, isAbsolute, relative, resolve, sep, win32 } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+
+import { collectRelativeImports, hasExactPathCase } from "./source-invariants.mjs";
 
 const EXTERNS_FILE = resolve("./externs.js");
 const CLOSURE_CLI = resolve("./node_modules/google-closure-compiler/cli.js");
@@ -37,6 +40,14 @@ export function buildClosureBundle({
     assertExternExports(readFileSync(EXTERNS_FILE, "utf8"), exportNames);
   }
   const source = readFileSync(entryFile, "utf8");
+  if (canonicalAbsolutePath(dirname(temporaryEntryFile), "temporary entry directory")
+    !== canonicalAbsolutePath(dirname(entryFile), "entry directory")) {
+    throw new Error("Closure temporary entry must be beside the original entry");
+  }
+  const sourceFiles = [
+    ...closureSourceGraph(sourceDirectory, entryFile),
+    resolve(temporaryEntryFile),
+  ].sort();
   const stagingOutputFile = closureStagingFile(outputFile);
   let ownsTemporaryEntry = false;
   let ownsStagingOutput = false;
@@ -59,7 +70,7 @@ export function buildClosureBundle({
 
     console.log(`Running Closure Compiler for ${label}...`);
     runClosureCompiler({
-      sourceDirectory,
+      sourceFiles,
       temporaryEntryFile,
       outputFile: stagingOutputFile,
       includeExterns,
@@ -268,17 +279,29 @@ export function assertExternExports(externs, exportNames) {
 }
 
 export function rewriteClosureExports(code, exportNames) {
-  const identifiers = exportNames.map((name) => [name, findGlobalExport(code, name)]);
-  let fixedCode = stripGlobalExportBlock(code);
-  fixedCode = addUseStrict(fixedCode);
+  const source = parseClosureOutput(code);
+  const bridge = source.statements.at(-1);
+  const assignments = bridgeAssignments(bridge);
+  if (!assignments) {
+    throw new Error(`Closure output did not preserve global export: ${exportNames[0]} (unsupported export bridge)`);
+  }
+  const bindings = new Map();
+  readBridgeBindings(assignments, bindings);
+  const identifiers = exportNames.map((name) => {
+    if (!bindings.has(name)) throw new Error(`Closure output did not preserve global export: ${name}`);
+    return [name, bindings.get(name)];
+  });
+  if (bindings.size !== exportNames.length) throw new Error("Unexpected Closure export bridge assignment");
+
+  let fixedCode = addUseStrict(code.slice(0, bridge.getStart(source)) + code.slice(bridge.end));
   fixedCode += `\nexport {${identifiers.map(([name, identifier]) => `${identifier} as ${name}`).join(", ")}};\n`;
-  assertExports(fixedCode, exportNames);
+  assertBundleExports(fixedCode, exportNames);
   return fixedCode;
 }
 
-function runClosureCompiler({ sourceDirectory, temporaryEntryFile, outputFile, includeExterns }) {
+function runClosureCompiler({ sourceFiles, temporaryEntryFile, outputFile, includeExterns }) {
   const args = closureCompilerArguments({
-    sourceFiles: closureJsFiles(sourceDirectory, temporaryEntryFile),
+    sourceFiles,
     entryFile: temporaryEntryFile,
     outputFile,
     externsFile: includeExterns ? EXTERNS_FILE : undefined,
@@ -332,43 +355,122 @@ function addUseStrict(code) {
   return `"use strict";\n${code}`;
 }
 
-function findGlobalExport(code, name) {
-  const identifier = "([a-zA-Z_$][\\w$]*)";
-  const escapedName = escapeRegExp(name);
-  const dotPattern = new RegExp(`globalThis\\.${escapedName}\\s*=\\s*${identifier}`);
-  const bracketPattern = new RegExp(`globalThis\\[['"]${escapedName}['"]\\]\\s*=\\s*${identifier}`);
-  const match = code.match(dotPattern) || code.match(bracketPattern);
-  if (!match) throw new Error(`Closure output did not preserve global export: ${name}`);
-  return match[1];
+function parseClosureOutput(code) {
+  const source = ts.createSourceFile("bundle.js", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  if (source.parseDiagnostics.length > 0) {
+    const diagnostic = source.parseDiagnostics[0];
+    throw new Error(`Closure output contains invalid JavaScript: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`);
+  }
+  return source;
 }
 
-function stripGlobalExportBlock(code) {
-  return code.replace(
-    /(?:"undefined"!==typeof globalThis|typeof globalThis!=="undefined")&&\([^;]*globalThis[^;]*\);?/g,
-    ""
-  );
+function unwrapParentheses(node) {
+  while (ts.isParenthesizedExpression(node)) node = node.expression;
+  return node;
 }
 
-function assertExports(code, names) {
-  for (const name of names) {
-    if (!new RegExp(`\\bas\\s+${escapeRegExp(name)}(?![\\w$])`).test(code)) {
-      throw new Error(`Generated bundle is missing ESM export: ${name}`);
-    }
+function isGlobalThis(node) {
+  return ts.isIdentifier(node) && node.text === "globalThis";
+}
+
+function bridgeAssignments(statement) {
+  if (!statement || !ts.isExpressionStatement(statement)) return undefined;
+  const expression = unwrapParentheses(statement.expression);
+  if (!ts.isBinaryExpression(expression) || expression.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken) {
+    return undefined;
+  }
+  const guard = unwrapParentheses(expression.left);
+  if (!ts.isBinaryExpression(guard) || guard.operatorToken.kind !== ts.SyntaxKind.ExclamationEqualsEqualsToken) {
+    return undefined;
+  }
+  const left = unwrapParentheses(guard.left);
+  const right = unwrapParentheses(guard.right);
+  const [typeofOperand, literal] = ts.isTypeOfExpression(left) ? [left, right] : [right, left];
+  if (ts.isTypeOfExpression(typeofOperand) && isGlobalThis(unwrapParentheses(typeofOperand.expression))
+    && ts.isStringLiteral(literal) && literal.text === "undefined") {
+    return expression.right;
   }
 }
 
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function readBridgeBindings(expression, bindings) {
+  const assignment = unwrapParentheses(expression);
+  if (ts.isBinaryExpression(assignment)) {
+    const operator = assignment.operatorToken.kind;
+    if (operator === ts.SyntaxKind.CommaToken) {
+      readBridgeBindings(assignment.left, bindings);
+      readBridgeBindings(assignment.right, bindings);
+      return;
+    }
+    const { left, right } = assignment;
+    let name;
+    if (ts.isPropertyAccessExpression(left) && isGlobalThis(left.expression)) {
+      name = left.name.text;
+    } else if (ts.isElementAccessExpression(left) && isGlobalThis(left.expression)
+      && ts.isStringLiteral(left.argumentExpression)) {
+      name = left.argumentExpression.text;
+    }
+    if (operator === ts.SyntaxKind.EqualsToken && name && ts.isIdentifier(right) && !bindings.has(name)) {
+      bindings.set(name, right.text);
+      return;
+    }
+  }
+  throw new Error("Unexpected Closure export bridge assignment");
 }
 
-function closureJsFiles(directory, temporaryEntryFile) {
-  return selectClosureInputNames(readdirSync(directory), basename(temporaryEntryFile))
-    .map((file) => resolve(directory, file));
+function assertBundleExports(code, names) {
+  if (/\bglobalThis\b/.test(code)) throw new Error("Closure bundle leaked its temporary global export bridge");
+  const source = parseClosureOutput(code);
+  const declarations = new Set();
+  const exports = new Set();
+  for (const statement of source.statements) {
+    if (ts.isVariableStatement(statement)) {
+      for (const { name } of statement.declarationList.declarations) {
+        if (ts.isIdentifier(name)) declarations.add(name.text);
+      }
+    } else if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) {
+      declarations.add(statement.name.text);
+    }
+    if (ts.isExportAssignment(statement) || (ts.canHaveModifiers(statement) && ts.getModifiers(statement)
+      ?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword))) {
+      throw new Error("Unexpected Closure output export syntax");
+    }
+    if (!ts.isExportDeclaration(statement)) continue;
+    if (statement.moduleSpecifier || !statement.exportClause || !ts.isNamedExports(statement.exportClause)) {
+      throw new Error("Unexpected Closure output export syntax");
+    }
+    for (const binding of statement.exportClause.elements) {
+      const name = binding.name.text;
+      const local = (binding.propertyName ?? binding.name).text;
+      if (!declarations.has(local)) throw new Error(`Closure ESM export ${name} uses undeclared binding: ${local}`);
+      if (exports.has(name) || !names.includes(name)) throw new Error(`Unexpected Closure ESM export: ${name}`);
+      exports.add(name);
+    }
+  }
+  for (const name of names) {
+    if (!exports.has(name)) throw new Error(`Generated bundle is missing ESM export: ${name}`);
+  }
 }
 
-export function selectClosureInputNames(fileNames, temporaryEntryName) {
-  return [...new Set([
-    ...fileNames.filter((file) => file.endsWith(".js") && !file.endsWith("_temp.js")),
-    temporaryEntryName,
-  ])].sort();
+function closureSourceGraph(sourceDirectory, entryFile) {
+  const root = realpathSync(sourceDirectory);
+  const sources = new Set();
+  const pending = [resolve(entryFile)];
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (sources.has(file)) continue;
+    if (extname(file) !== ".js" || file.endsWith("_temp.js")
+      || !insideDirectory(sourceDirectory, file) || !existsSync(file)
+      || !insideDirectory(root, realpathSync(file)) || !hasExactPathCase(sourceDirectory, file)) {
+      throw new Error(`Invalid Closure source input under ${sourceDirectory}: ${file}`);
+    }
+    sources.add(file);
+    const imports = collectRelativeImports(readFileSync(file, "utf8"), file);
+    for (const specifier of imports) pending.push(fileURLToPath(new URL(specifier, pathToFileURL(file))));
+  }
+  return sources;
+}
+
+function insideDirectory(directory, file) {
+  const path = relative(directory, file);
+  return Boolean(path) && !isAbsolute(path) && path !== ".." && !path.startsWith(`..${sep}`);
 }
