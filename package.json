@@ -1,6 +1,6 @@
 {
     "name": "lightning-levenshtein",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Source-available Levenshtein distance with the bit-parallel Myers algorithm and early exits.",
     "main": "./dist/lightning-levenshtein.min.js",
     "module": "./src/index.js",

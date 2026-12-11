@@ -2,7 +2,7 @@
 
 What changed for people using the package, per release. Entries before 0.0.5 were reconstructed from git history.
 
-## Unreleased
+## 0.1.1
 
 - A failed scratch-buffer allocation no longer changes the result of a later distance call.
 
