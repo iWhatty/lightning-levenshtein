@@ -2,6 +2,7 @@
 
 [![npm](https://badgen.net/npm/v/lightning-levenshtein)](https://www.npmjs.com/package/lightning-levenshtein)
 [![downloads](https://badgen.net/npm/dm/lightning-levenshtein)](https://www.npmjs.com/package/lightning-levenshtein)
+[![bundle size](https://deno.bundlejs.com/?q=lightning-levenshtein&badge)](https://bundlejs.com/?q=lightning-levenshtein)
 [![license: source-available](https://badgen.net/static/license/source-available/blue)](https://github.com/iWhatty/lightning-levenshtein/blob/main/LICENSE)
 [![stars](https://badgen.net/github/stars/iWhatty/lightning-levenshtein)](https://github.com/iWhatty/lightning-levenshtein)
 [![types](https://badgen.net/npm/types/lightning-levenshtein)](https://www.npmjs.com/package/lightning-levenshtein)
@@ -344,4 +345,12 @@ Run `pnpm run codegen:myers32:a` after changing the production Myers32 generator
 
 ## License
 
-Source-available under AGPL-3.0 with WATT3D Additional Terms. The project is not represented as OSI-approved open source because the additional terms restrict commercial and AI-training uses. See [LICENSE](./LICENSE), [ADDITIONAL_TERMS.md](./ADDITIONAL_TERMS.md), and the [licensing position](https://github.com/iWhatty/lightning-levenshtein/blob/main/docs/licensing-position.md). The legal texts control; commercial use outside the public terms requires a separate WATT3D license. © WATT3D.
+Source-available under the WATT3D Source License (AGPL-3.0 with Additional Terms).
+See [LICENSE](https://github.com/iWhatty/lightning-levenshtein/blob/main/LICENSE) and
+[ADDITIONAL_TERMS.md](https://github.com/iWhatty/lightning-levenshtein/blob/main/ADDITIONAL_TERMS.md)
+for the full terms.
+
+The [licensing position](https://github.com/iWhatty/lightning-levenshtein/blob/main/docs/licensing-position.md)
+explains the project's source-available classification and restrictions on
+commercial use and AI training. The legal texts control. Commercial use outside
+the public terms requires a separate WATT3D license. © WATT3D.
