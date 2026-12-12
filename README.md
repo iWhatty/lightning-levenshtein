@@ -99,7 +99,7 @@ The stable core API handles all UTF-16 code units at every input length. Bundler
 
 `distanceMax(a, b, maxDistance)` returns the exact distance when it is within the effective threshold. When the threshold is exceeded, it returns a value greater than the threshold rather than a sentinel such as `-1`. A fractional threshold between `0` and `1` is interpreted relative to the original length of `a` and rounded up.
 
-`closest(str, candidates, maxDistance)` returns the first best candidate within an integer threshold, or `null` if none qualifies. Candidate order breaks equal-distance ties.
+`closest(str, candidates, maxDistance)` returns the first best candidate within an integer threshold, or `null` if none qualifies. Candidate order breaks equal-distance ties. Pass a whole edit count here. Only `distanceMax` supports a fractional ratio.
 
 ### Max-throughput API
 

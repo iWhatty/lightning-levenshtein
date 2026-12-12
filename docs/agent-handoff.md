@@ -1,6 +1,6 @@
 # Agent Handoff
 
-Status date: 2026-12-10
+Reviewed 2026-12-12
 
 ## Mission
 
@@ -10,7 +10,8 @@ Project goal is not an unqualified “fastest everywhere” claim. Goal is stron
 
 ## Current Release and Development
 
-- Latest release recorded in this repository: `v0.1.0` at `872a15d`. See the [changelog](../CHANGELOG.md) for the release behavior.
+- Latest release recorded in this repository is `v0.1.1` at `f13eb58`. See the [changelog](../CHANGELOG.md) for the scratch-buffer fix.
+- Use an integer limit for `closest`. Fractional limits are outside its contract. In 0.1.1, `closest('cat', ['dog', 'bar'], 1.1)` returns `'bar'` at distance 2. Keep any change to accepted inputs separate from the documented ratio support in `distanceMax`. Check both default and minified exports before proposing a change.
 - Current work: [Scalability hardening sprint](./scalability-hardening-sprint.md), including its task docs and validation record.
 - The npm package is source-available. GitHub Actions is disabled, and `check:ci` is the local release gate.
 
