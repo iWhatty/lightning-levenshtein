@@ -332,14 +332,14 @@ bench/packages/
 
 codegen/tools/
   generateMyers32-A.cjs  # owns the production v2 short-string table
-  generateMyers32-B.cjs  # experimental comparison generator
+  generateMyersX64.cjs   # generates the production v2 two-lane kernel
 
 scripts/
   closure-build.mjs      # shared production bundle pipeline
   package-contract.mjs   # test-only public package and tarball contract
 ```
 
-Run `pnpm run codegen:myers32:a` after changing the production Myers32 generator. The command refreshes `src/v2/myers32-unrolledA.js`, the comparison artifact, and the `/slim` 1–16 table in `src/myers_32_unrolled16.js`. The `pnpm run codegen:check` gate verifies those outputs and the experimental B comparison artifact. See [generated artifact ownership](https://github.com/iWhatty/lightning-levenshtein/blob/main/codegen/README.md) for scope and commands.
+Run `pnpm run codegen:myers32:a` after changing the production Myers32 generator. The command refreshes `src/v2/myers32-unrolledA.js`, the comparison artifact, and the `/slim` 1–16 table in `src/myers_32_unrolled16.js`. The `pnpm run codegen:check` gate verifies those outputs and the generated X64 kernel. See [generated artifact ownership](https://github.com/iWhatty/lightning-levenshtein/blob/main/codegen/README.md) for scope and commands.
 
 ---
 
