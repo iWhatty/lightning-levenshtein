@@ -2,14 +2,14 @@
 
 This spike measures the first delivery gate in the text-profile integration plan: extracting the stable two-lane long-string kernel into a factory that binds caller-owned PEQ tables once.
 
-It compares the historical full-width implementation with:
+It uses the generated standalone v2 X64 kernel as the throughput baseline for these implementations.
 
 - the unchanged stable `myers_x64` export, now pre-bound through the factory;
 - a 128-entry ASCII profile;
 - a 256-entry Latin-1 profile;
 - a 65,536-entry JavaScript code-unit profile.
 
-The benchmark constructs every factory outside the timed loop and performs no runtime profile dispatch or validation. Each result is checked against the historical kernel before measurement. Workloads only use code units valid for the profile being measured.
+The benchmark constructs every factory outside the timed loop and performs no runtime profile dispatch or validation. Each result is checked against the independent dynamic programming reference before measurement. Workloads only use code units valid for the profile being measured.
 
 ## Static PEQ Memory
 
@@ -49,7 +49,7 @@ Treat a single run as directional. Compare multiple runs and Node versions befor
 
 ## Initial Observation
 
-On Node 24.11.0 for Windows, the first two-seed run found:
+The original two-seed run on Node 24.11.0 for Windows used the historical full-width kernel as its baseline. The current runner uses the standalone v2 kernel. Keep ratios from these two baselines separate. The original observations follow.
 
 - all measured variants matched the historical implementation;
 - at 256 characters, bound variants ranged from `0.980x` to `1.005x` of historical throughput;

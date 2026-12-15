@@ -15,11 +15,6 @@ import { closest, distance, distanceMax } from "../dist/lightning-levenshtein.mi
 
 import { distance as distFast } from "./mod.js";
 
-import { myers_x as myers_x_old_v2 } from "./myers-x-variants/myers_x_old_v2.js";
-
-
-
-
 import fastLevenshteinPkg from "fast-levenshtein";
 const { get: fastLevenshtein } = fastLevenshteinPkg;
 
@@ -176,16 +171,6 @@ for (let i = 0; i < data.length; i++) {
             levenshteinLightning(datapick[j], datapick[j + 1]);
         }
     });
-
-
-    suite.add(`${i} - myers_x_old_v2   `, () => {
-        for (let j = 0; j < arrSize - 1; j += 2) {
-            myers_x_old_v2(datapick[j], datapick[j + 1], datapick[j].length, datapick[j + 1].length);
-        }
-    });
-
-    
-    
 
 
 }
