@@ -318,9 +318,6 @@ src/v2/
   myers_x64.js
   myers_x128.js
 
-bench/bolt/
-  experimental and historical kernel variants
-
 bench/packages/
   run-bench.js
   render-readme-table.js
