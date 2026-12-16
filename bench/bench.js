@@ -160,12 +160,6 @@ for (let i = 0; i < data.length; i++) {
     //     }
     // });
 
-    // suite.add(`${i} - lightning-Unrolled_B  `, () => {
-    //     for (let j = 0; j < arrSize - 1; j += 2) {
-    //         myers32_unrolledB(datapick[j], datapick[j + 1]);
-    //     }
-    // });
-
     suite.add(`${i} - lightning-v2-dispatch   `, () => {
         for (let j = 0; j < arrSize - 1; j += 2) {
             levenshteinLightning(datapick[j], datapick[j + 1]);

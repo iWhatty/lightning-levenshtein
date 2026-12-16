@@ -7,18 +7,9 @@
 [![stars](https://badgen.net/github/stars/iWhatty/lightning-levenshtein)](https://github.com/iWhatty/lightning-levenshtein)
 [![types](https://badgen.net/npm/types/lightning-levenshtein)](https://www.npmjs.com/package/lightning-levenshtein)
 
-Fast Levenshtein distance in pure JavaScript. Compact default API for general-purpose edit distance over any JavaScript string, plus opt-in subpaths for maximum throughput and restricted-alphabet profiles.
+Compute edit distance, check a typo against a limit, or find the closest string in a list. Pure JavaScript for Node.js and browsers, with TypeScript declarations and zero runtime dependencies.
 
-## Features
-
-- Specialized kernels for very short strings
-- Precompiled bit-parallel dispatch for short inputs
-- Fixed-width Myers variants for medium inputs
-- Generalized Myers fallback for large inputs
-- Zero runtime dependencies
-- Works in Node.js and browsers
-
----
+[Install](#install) · [Quick start](#quick-start) · [Choose an entrypoint](#choose-an-entrypoint) · [Benchmarks](#benchmark) · [Reproduce results](#reproducing-the-benchmark) · [License](#license)
 
 ## Install
 
@@ -44,7 +35,22 @@ closest("kitten", ["kitchen", "sitting"]);     // "kitchen"
 
 ---
 
+## Choose an entrypoint
+
+| If you need | Start with |
+| --- | --- |
+| Distance, threshold checks or closest match | [Default API](#default-api) |
+| A specialized runtime for high throughput | [`/v2`](#max-throughput-api) |
+| Short strings with a single full-width lookup table | [`/slim`](#slim-api) |
+| An explicit character range and memory budget | [`/profiles`](#profiles-api) |
+| Compatibility with existing `distanceUnicode` imports | [`/unicode`](#unicode-api) |
+
+The default counts UTF-16 code units. For example, `distance("😀", "")` returns `2`. The `/unicode` entrypoint uses the same units.
+
 ## API
+
+<details>
+<summary>Exports, TypeScript declarations and minified bundles</summary>
 
 The package exposes five logical entrypoints, each with an ESM-source path for bundlers and a pre-built minified path for unbundled `<script type="module">` use:
 
@@ -64,6 +70,8 @@ The package exposes five logical entrypoints, each with an ESM-source path for b
   }
 }
 ```
+
+</details>
 
 Distance functions require primitive string inputs. Boxed `String` objects, numbers, `null` and `undefined` throw a `TypeError`. `closest` validates the strings it actually compares. `distanceMax` and `closest` also throw `TypeError` for `BigInt` and `Symbol` thresholds.
 
@@ -318,9 +326,6 @@ src/v2/
   myers_x64.js
   myers_x128.js
 
-bench/bolt/
-  experimental and historical kernel variants
-
 bench/packages/
   run-bench.js
   render-readme-table.js
@@ -332,14 +337,14 @@ bench/packages/
 
 codegen/tools/
   generateMyers32-A.cjs  # owns the production v2 short-string table
-  generateMyers32-B.cjs  # experimental comparison generator
+  generateMyersX64.cjs   # generates the production v2 two-lane kernel
 
 scripts/
   closure-build.mjs      # shared production bundle pipeline
   package-contract.mjs   # test-only public package and tarball contract
 ```
 
-Run `pnpm run codegen:myers32:a` after changing the production Myers32 generator. The command refreshes `src/v2/myers32-unrolledA.js`, the comparison artifact, and the `/slim` 1–16 table in `src/myers_32_unrolled16.js`. The `pnpm run codegen:check` gate verifies those outputs and the experimental B comparison artifact. See [generated artifact ownership](https://github.com/iWhatty/lightning-levenshtein/blob/main/codegen/README.md) for scope and commands.
+Run `pnpm run codegen:myers32:a` after changing the production Myers32 generator. The command refreshes `src/v2/myers32-unrolledA.js`, the comparison artifact, and the `/slim` 1–16 table in `src/myers_32_unrolled16.js`. The `pnpm run codegen:check` gate verifies those outputs and the generated X64 kernel. See [generated artifact ownership](https://github.com/iWhatty/lightning-levenshtein/blob/main/codegen/README.md) for scope and commands.
 
 ---
 

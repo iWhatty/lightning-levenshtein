@@ -112,9 +112,7 @@
         "bench:diagnostics:verify": "node ./bench/diagnostics/run-workload-matrix.js",
         "bench:diagnostics": "node ./bench/diagnostics/run-workload-matrix.js --measure",
         "bench:diagnostics:aggregate": "node ./bench/diagnostics/aggregate-runs.js",
-        "bench:myers32": "node ./bench/myers32-variants/run-bench.js",
         "bench:small": "node ./bench/small_kernals/bench-2x-small.js",
-        "bench:small-dispatch": "node ./bench/small-dispatch-spike/run-bench.js",
         "bench:packages": "node ./bench/packages/run-bench.js",
         "bench:packages:verify": "node ./bench/packages/run-bench.js --verify-only",
         "bench:packages:aggregate": "node ./bench/packages/aggregate-runs.js",
@@ -128,10 +126,9 @@
         "bench:packages:chart": "pnpm run bench:packages:bar && pnpm run bench:packages:linechart && pnpm run bench:packages:percent && pnpm run bench:packages:rank",
         "bench:packages:render": "pnpm run bench:packages:table && pnpm run bench:packages:chart",
         "codegen:myers32:a": "node ./codegen/tools/generateMyers32-A.cjs",
-        "codegen:myers32:b": "node ./codegen/tools/generateMyers32-B.cjs",
-        "codegen:myers32": "pnpm run codegen:myers32:a && pnpm run codegen:myers32:b",
+        "codegen:myers32": "pnpm run codegen:myers32:a",
         "codegen:myersx64": "node ./codegen/tools/generateMyersX64.cjs",
-        "codegen:check": "node ./codegen/tools/generateMyers32-A.cjs --check && node ./codegen/tools/generateMyers32-B.cjs --check && node ./codegen/tools/generateMyersX64.cjs --check"
+        "codegen:check": "node ./codegen/tools/generateMyers32-A.cjs --check && node ./codegen/tools/generateMyersX64.cjs --check"
     },
     "keywords": [
         "levenshtein",

@@ -8,7 +8,6 @@ Current project/release handoff: `docs/agent-handoff.md`.
 
 - `src/` contains the stable public API used for the default package entrypoint.
 - `src/v2/` contains the max-throughput runtime source that builds into `dist/lightning-levenshtein-v2.min.js`.
-- `bench/bolt/` retains experimental and historical v2 kernel variants.
 - `bench/` and `codegen/` are working areas for experiments before changes graduate into the package entrypoints.
 - `dist/` is published and should be rebuilt with the package scripts after source changes.
 - GitHub Actions is intentionally disabled because it consumes paid cloud compute. Never re-enable, dispatch, or watch cloud CI without explicit maintainer authorization. Use local machines for Windows, Linux/WSL, macOS, CPU-family, and Node-version coverage. See `docs/ci-policy.md`.
@@ -25,7 +24,6 @@ Current project/release handoff: `docs/agent-handoff.md`.
 - `pnpm run codegen:myers32:a` refreshes the production v2 short-string table, its comparison artifact, and the `/slim` 1–16 table (`src/myers_32_unrolled16.js`). `pnpm run codegen:myersx64` refreshes the standalone v2 two-lane kernel from `src/myers_x64_factory.js`. `pnpm run codegen:check` verifies the generated kernels.
 - `pnpm run bench:packages -- --out-dir=<external-directory>` runs the public package comparison benchmark. Measured package and diagnostic runs require output outside the checkout; import complete repetitions with `node bench/import-runs.js` before aggregation. See `bench/packages/qualification/README.md`.
 - `pnpm run bench:packages:promotion:check` validates the selected README evidence; `bench:packages:promote` selects a qualified aggregate and `bench:packages:render` refreshes all generated outputs.
-- `pnpm run bench:myers32` runs the short-kernel exploration benchmark.
 - `pnpm run bench:profiles` compares table-bound stable long-kernel widths with the standalone v2 X64 kernel.
 - `pnpm run bench:profiles:dispatch` measures checked and unchecked profile prototypes across stable tiers.
 - `pnpm run bench:profiles:workers` isolates 1/2/4/8-worker profile throughput and memory measurements.
