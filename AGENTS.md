@@ -8,7 +8,6 @@ Current project/release handoff: `docs/agent-handoff.md`.
 
 - `src/` contains the stable public API used for the default package entrypoint.
 - `src/v2/` contains the max-throughput runtime source that builds into `dist/lightning-levenshtein-v2.min.js`.
-- `bench/bolt/` retains experimental and historical v2 kernel variants.
 - `bench/` and `codegen/` are working areas for experiments before changes graduate into the package entrypoints.
 - `dist/` is published and should be rebuilt with the package scripts after source changes.
 - GitHub Actions is intentionally disabled because it consumes paid cloud compute. Never re-enable, dispatch, or watch cloud CI without explicit maintainer authorization. Use local machines for Windows, Linux/WSL, macOS, CPU-family, and Node-version coverage. See `docs/ci-policy.md`.

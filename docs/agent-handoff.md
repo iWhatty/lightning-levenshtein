@@ -51,7 +51,6 @@ Read in order:
 - `src/v2/`: max-throughput runtime and specialized dispatch.
 - `dist/`: published Closure bundles and declarations.
 - `codegen/`: generated-kernel ownership and drift checks.
-- `bench/bolt/`: historical/experimental v2 variants.
 - `bench/packages/`: public package comparison, raw evidence, aggregation, renderers.
 - `bench/diagnostics/`: correctness-first workload and dispatch-edge matrix.
 - `bench/text-profile-spike/`: profile throughput and worker-memory evidence.
