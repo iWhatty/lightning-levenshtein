@@ -24,7 +24,7 @@ Current project/release handoff: `docs/agent-handoff.md`.
 - `pnpm run codegen:myers32:a` refreshes the production v2 short-string table, its comparison artifact, and the `/slim` 1–16 table (`src/myers_32_unrolled16.js`). `pnpm run codegen:myersx64` refreshes the standalone v2 two-lane kernel from `src/myers_x64_factory.js`. `pnpm run codegen:check` verifies the generated kernels.
 - `pnpm run bench:packages -- --out-dir=<external-directory>` runs the public package comparison benchmark. Measured package and diagnostic runs require output outside the checkout; import complete repetitions with `node bench/import-runs.js` before aggregation. See `bench/packages/qualification/README.md`.
 - `pnpm run bench:packages:promotion:check` validates the selected README evidence; `bench:packages:promote` selects a qualified aggregate and `bench:packages:render` refreshes all generated outputs.
-- `pnpm run bench:myers32` and `pnpm run bench:myersx` run kernel exploration benches.
+- `pnpm run bench:myersx` runs the multiword kernel exploration benchmark.
 - `pnpm run bench:profiles` compares table-bound stable long-kernel widths with the historical implementation.
 - `pnpm run bench:profiles:dispatch` measures checked and unchecked profile prototypes across stable tiers.
 - `pnpm run bench:profiles:workers` isolates 1/2/4/8-worker profile throughput and memory measurements.
