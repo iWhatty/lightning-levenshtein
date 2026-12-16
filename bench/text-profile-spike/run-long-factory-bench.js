@@ -1,5 +1,6 @@
 import { buildPairs, mean } from "../data.js";
-import { myers_x64 as historical } from "../myers-x-variants/myers_x64.js";
+import { referenceDistance } from "../reference-distance.js";
+import { myers_x64 as standalone } from "../../src/v2/myers_x64.js";
 import { myers_x64 as stable } from "../../src/myers_x64.js";
 import { createMyersX64 } from "../../src/myers_x64_factory.js";
 
@@ -20,7 +21,7 @@ const workloads = [
     name: "ascii",
     alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
     targets: [
-      ["historical", historical],
+      ["v2-standalone", standalone],
       ["stable-bound", stable],
       ["profile-ascii", profiles.ascii],
       ["profile-latin1", profiles.latin1],
@@ -31,7 +32,7 @@ const workloads = [
     name: "latin1",
     alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\u00c0\u00d1\u00e9\u00f8\u00ff",
     targets: [
-      ["historical", historical],
+      ["v2-standalone", standalone],
       ["stable-bound", stable],
       ["profile-latin1", profiles.latin1],
       ["profile-codeUnit", profiles.codeUnit]
@@ -41,7 +42,7 @@ const workloads = [
     name: "bmp-code-units",
     alphabet: "ABCxyz\u0100\u03a9\u4f60\u754c\uffff",
     targets: [
-      ["historical", historical],
+      ["v2-standalone", standalone],
       ["stable-bound", stable],
       ["profile-codeUnit", profiles.codeUnit]
     ]
@@ -71,13 +72,13 @@ for (const workload of workloads) {
       }
     }
 
-    const baseline = mean(samples.get("historical"));
+    const baseline = mean(samples.get("v2-standalone"));
     console.log(`\nN=${length}`);
     for (const [name, values] of samples) {
       const ops = mean(values);
       const relative = ops / baseline;
       console.log(
-        `${name.padEnd(20)} ${ops.toFixed(2).padStart(10)} ops/ms  ${relative.toFixed(3)}x historical`
+        `${name.padEnd(20)} ${ops.toFixed(2).padStart(10)} ops/ms  ${relative.toFixed(3)}x v2-standalone`
       );
     }
   }
@@ -85,7 +86,7 @@ for (const workload of workloads) {
 
 function verify(targets, pairs) {
   for (const [a, b] of pairs) {
-    const expected = historical(a, b);
+    const expected = referenceDistance(a, b);
     for (const [name, fn] of targets) {
       const actual = fn(a, b);
       if (actual !== expected) {
