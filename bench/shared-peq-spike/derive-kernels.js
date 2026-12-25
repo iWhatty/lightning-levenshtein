@@ -2,7 +2,7 @@
 //
 // Derives pooled copies of the production v2 kernels. The only edit is the
 // table header: private `new Uint32Array(65536)` lanes become imports from
-// peqPool.js, in declaration order. Kernel bodies stay byte-identical, so the
+// peqPool.js, in declaration order. Kernel bodies stay identical after LF normalization, so the
 // spike measures table ownership and nothing else.
 //
 //   node bench/shared-peq-spike/derive-kernels.js          writes kernels/
@@ -62,16 +62,21 @@ export function poolKernelSource(name, source, expectedLanes) {
   return pooled;
 }
 
+// Compare canonical text even on mixed Windows checkouts.
+function readText(path) {
+  return readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+}
+
 export function derivedFiles() {
   const files = new Map();
   for (const [name, expectedLanes] of KERNELS) {
-    const source = readFileSync(join(SOURCE_DIR, name), "utf8");
+    const source = readText(join(SOURCE_DIR, name));
     files.set(join(OUTPUT_DIR, name), poolKernelSource(name, source, expectedLanes));
   }
 
   // The dispatcher is copied unchanged; its relative imports resolve to the
   // pooled kernels because it sits beside them.
-  files.set(join(OUTPUT_DIR, "index.js"), readFileSync(join(SOURCE_DIR, "index.js"), "utf8"));
+  files.set(join(OUTPUT_DIR, "index.js"), readText(join(SOURCE_DIR, "index.js")));
   return files;
 }
 
@@ -84,7 +89,7 @@ function main() {
 
   for (const [path, content] of files) {
     if (check) {
-      if (!existsSync(path) || readFileSync(path, "utf8") !== content) {
+      if (!existsSync(path) || readText(path) !== content) {
         console.error(`drift: ${path}`);
         drift++;
       }
