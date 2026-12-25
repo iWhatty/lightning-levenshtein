@@ -7,7 +7,7 @@ Production v2 allocates 24 lanes of 65,536 entries across seven kernel modules: 
 ## Files
 
 - `peqPool.js`: the eight shared lanes.
-- `derive-kernels.js`: copies the production kernels from `src/v2/` into `kernels/`, replacing only the private table declarations with pool imports. Kernel bodies stay identical. `--check` fails if `kernels/` has drifted from production.
+- `derive-kernels.js`: copies the production kernels from `src/v2/` into `kernels/`, replacing only the private table declarations with pool imports. Kernel bodies stay identical after normalizing CRLF to LF. `--check` fails if `kernels/` has drifted from production.
 - `kernels/`: derived output. Do not edit by hand.
 - `verify.js`: correctness only. No timing and no result files.
 
@@ -28,8 +28,8 @@ node bench/shared-peq-spike/verify.js
 
 ## Not yet established
 
-- Throughput. The pooled kernels have not been timed against production. A paired comparison on a quiet host is required before promotion, with mixed-length workloads included.
+- Throughput. A paired comparison on a quiet host is required before promotion, with mixed-length workloads included.
 - Process-level memory. The 6 MiB to 2 MiB figure is typed-array arithmetic; the worker-memory harness should confirm it.
-- Failure isolation. A call that throws midway leaves lanes dirty. With private tables that corrupts one tier; with a pool it corrupts all of them. Entry-point input validation should land before or with any promotion.
+- Failure isolation. A call that throws midway leaves lanes dirty. With private tables that corrupts one tier; with a pool it corrupts all of them. The dispatcher rejects non-strings before entering a kernel. This does not guarantee cleanup after an internal exception.
 
 Promote only if throughput is neutral or better across repeated runs and correctness stays green.
